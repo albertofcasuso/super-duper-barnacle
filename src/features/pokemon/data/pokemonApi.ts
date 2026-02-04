@@ -9,6 +9,10 @@ type PokemonListApiResponse = {
   results: PokemonApiItem[];
 };
 
+type PokemonFiltersResponse = {
+  filters: number[];
+};
+
 export const pokemonApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getPokemonList: builder.query<PokemonList, number | void>({
@@ -17,8 +21,32 @@ export const pokemonApi = api.injectEndpoints({
         results: response.results.map(buildPokemonFromApi),
       }),
     }),
+    getPokemonFilters: builder.query<PokemonFiltersResponse, void>({
+      queryFn: async () => {
+        try {
+          const response = await fetch("/filters");
+          if (!response.ok) {
+            return {
+              error: {
+                status: response.status,
+                data: await response.text(),
+              },
+            };
+          }
+          const data = (await response.json()) as PokemonFiltersResponse;
+          return { data };
+        } catch (error) {
+          return {
+            error: {
+              status: "FETCH_ERROR",
+              data: error,
+            },
+          };
+        }
+      },
+    }),
   }),
   overrideExisting: false,
 });
 
-export const { useGetPokemonListQuery } = pokemonApi;
+export const { useGetPokemonListQuery, useGetPokemonFiltersQuery } = pokemonApi;
